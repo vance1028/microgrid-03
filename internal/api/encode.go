@@ -12,7 +12,14 @@ import (
 const maxPooledBuffer = 1 << 20
 
 // bufferPool recycles the buffers the large snapshot responses are encoded into.
-var bufferPool = sync.Pool{}
+//
+// A pool only recycles what has been given back to it; asked for something when it holds
+// nothing, it makes one - which is what New is for. A pool without New hands back a nil
+// interface instead, and the very first request, before anything has ever been returned
+// to the pool, is exactly the request that gets it.
+var bufferPool = sync.Pool{
+	New: func() any { return new(bytes.Buffer) },
+}
 
 // takeBuffer takes an empty buffer out of the pool.
 func takeBuffer() *bytes.Buffer {
