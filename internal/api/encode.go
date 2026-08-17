@@ -12,7 +12,16 @@ import (
 const maxPooledBuffer = 1 << 20
 
 // bufferPool recycles the buffers the large snapshot responses are encoded into.
-var bufferPool = sync.Pool{}
+//
+// A sync.Pool only ever hands back what has been given to it; the first ask happens
+// before anything has been returned, so the pool has to be able to make one. Without a
+// New, that cold Get returns nil and the type assertion in takeBuffer panics. New makes a
+// fresh empty buffer so the first - and every subsequent - cold ask is satisfied.
+var bufferPool = sync.Pool{
+	New: func() any {
+		return new(bytes.Buffer)
+	},
+}
 
 // takeBuffer takes an empty buffer out of the pool.
 func takeBuffer() *bytes.Buffer {
